@@ -1,53 +1,49 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Honey Gold App</title>
+    <title>تطبيق Honey Gold</title>
+    <!-- مكتبة Pi SDK -->
     <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 </head>
-<body style="text-align: center; padding-top: 50px;">
+<body>
+
     <h1>تطبيق Honey Gold</h1>
-    <button id="pay_button" style="padding: 20px 40px; font-size: 20px;">
-        تأكيد المعاملة (0.1 Pi)
-    </button>
-    <div id="status" style="margin-top: 30px;">جاهز...</div>
+    <button id="pay-btn">تأكيد المعاملة (Pi 0.1)</button>
 
     <script>
+        // تهيئة المكتبة
         const Pi = window.Pi;
-        Pi.init({ version: '2.0', sandbox: true });
+        Pi.init({ version: "2.0" });
 
-        document.getElementById('pay_button').onclick = async () => {
-            const statusDiv = document.getElementById('status');
+        // تفعيل الزرار عند جاهزية المكتبة
+        const payBtn = document.getElementById('pay-btn');
+        payBtn.addEventListener('click', async () => {
             try {
-                // مصادقة المستخدم أولاً
-                await Pi.authenticate(['payments'], () => {});
-
-                statusDiv.innerText = 'جاري فتح نافذة الدفع...';
-
-                await Pi.createPayment({
+                const payment = await Pi.createPayment({
                     amount: 0.1,
-                    memo: 'اختبار الخطوة 10',
-                    metadata: { appId: 'honey' }
+                    memo: "دفع مقابل خدمة Honey Gold",
+                    metadata: { paymentType: "direct" }
                 }, {
                     onReadyForServerApproval: (paymentId) => {
-                        statusDiv.innerText = 'يرجى الموافقة في نافذة الدفع...';
+                        console.log("جاهز للموافقة:", paymentId);
+                        // هنا يتم إرسال المعاملة لسيرفرك الخاص للتحقق
                     },
-                    onReadyForServerCompletion: (paymentId, txid) => {
-                        statusDiv.innerHTML = '<b>✅ نجحت العملية</b>';
-                        alert('تمت العملية بنجاح! رقم المعاملة: ' + txid);
+                    onReadyForClientApproval: (paymentId) => {
+                        console.log("جاهز لموافقة المستخدم:", paymentId);
                     },
-                    onCancel: () => {
-                        statusDiv.innerText = 'تم الإلغاء';
+                    onCancel: (paymentId) => {
+                        console.log("تم الإلغاء:", paymentId);
                     },
-                    onError: (error) => {
-                        statusDiv.innerText = 'خطأ: ' + error.message;
+                    onError: (error, payment) => {
+                        console.error("حدث خطأ:", error);
                     }
                 });
             } catch (err) {
-                statusDiv.innerText = 'خطأ: ' + err.message;
+                console.error("فشل إنشاء الدفع:", err);
             }
-        };
+        });
     </script>
+
 </body>
 </html>
